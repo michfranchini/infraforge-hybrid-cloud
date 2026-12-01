@@ -104,6 +104,23 @@ The host-only interfaces do not provide the default route. Outbound Internet tra
 
 The management node serves as the centralized infrastructure administration point.
 
+<details>
+<summary><b>Local Infrastructure Validation</b></summary>
+
+### Management Node — AlmaLinux
+
+![Management Node](docs/screenshots/01-local-infrastructure/mgmt01-mgmt-node.png)
+
+### Application Node — Debian
+
+![Application Node](docs/screenshots/01-local-infrastructure/app01-application-node.png)
+
+### Network Connectivity
+
+![Network Connectivity](docs/screenshots/01-local-infrastructure/connectivity.png)
+
+</details>
+
 | Property | Configuration |
 |---|---|
 | Operating System | AlmaLinux 9 |
@@ -140,6 +157,36 @@ Inter-node ICMP connectivity has been successfully verified. SSH connectivity ha
 The application consists of a lightweight REST API developed in Python using Flask and served through Gunicorn.
 
 Nginx acts as a reverse proxy, forwarding incoming HTTP requests to the application container through a dedicated Docker bridge network.
+
+<details>
+<summary><b>Docker Environment Validation</b></summary>
+
+### Docker Engine and Compose
+
+![Docker Environment](docs/screenshots/01-local-infrastructure/docker.png)
+
+### Nginx Container
+
+![Nginx Validation](docs/screenshots/01-local-infrastructure/nginx-container-validation.png)
+
+</details>
+
+<details>
+<summary><b>Application Deployment Validation</b></summary>
+
+### Docker Compose Deployment
+
+![Compose Deployment](docs/screenshots/01-local-infrastructure/compose-deployment.png)
+
+### Application Endpoints
+
+![Application Validation](docs/screenshots/01-local-infrastructure/application-validation.png)
+
+### Container Health Check
+
+![Container Health](docs/screenshots/01-local-infrastructure/container-health.png)
+
+</details>
 
 ### Application Components
 
