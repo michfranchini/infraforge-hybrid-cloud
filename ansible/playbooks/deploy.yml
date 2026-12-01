@@ -1,0 +1,11 @@
+
+---
+- name: Provision and deploy containerized infrastructure
+  hosts: application_servers
+  become: true
+  gather_facts: true
+
+  roles:
+    - common
+    - docker
+    - application

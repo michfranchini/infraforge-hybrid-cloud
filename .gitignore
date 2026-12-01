@@ -271,3 +271,6 @@ credentials.json
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Environment-specific Ansible inventory
+/ansible/inventory/cloud.yml

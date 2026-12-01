@@ -1,0 +1,11 @@
+---
+app_directory: /opt/hybrid-cloud-devops-lab
+app_version: "1.0.0"
+app_environment: on-premises
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin

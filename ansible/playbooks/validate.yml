@@ -1,0 +1,45 @@
+
+---
+- name: Validate containerized infrastructure
+  hosts: application_servers
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Display operating system information
+      ansible.builtin.debug:
+        msg: >
+          {{ inventory_hostname }} runs
+          {{ ansible_facts['distribution'] }}
+          {{ ansible_facts['distribution_version'] }}
+
+    - name: Ensure Docker service is running
+      ansible.builtin.systemd_service:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Check running containers
+      ansible.builtin.command:
+        cmd: docker ps
+      register: containers
+      changed_when: false
+
+    - name: Display running containers
+      ansible.builtin.debug:
+        var: containers.stdout_lines
+
+    - name: Validate application health endpoint
+      ansible.builtin.uri:
+        url: http://127.0.0.1:8080/health
+        method: GET
+        status_code: 200
+        return_content: true
+      register: health
+
+    - name: Assert application is healthy
+      ansible.builtin.assert:
+        that:
+          - health.json.status == "healthy"
+        success_msg: Application is healthy
+        fail_msg: Application health check failed

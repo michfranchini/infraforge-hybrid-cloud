@@ -1,0 +1,79 @@
+
+---
+- name: Create application directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - "{{ app_directory }}"
+    - "{{ app_directory }}/app"
+    - "{{ app_directory }}/nginx"
+
+- name: Deploy application source files
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../app/{{ item }}"
+    dest: "{{ app_directory }}/app/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - app.py
+    - requirements.txt
+    - Dockerfile
+  register: app_files
+
+- name: Deploy Nginx configuration
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../nginx/default.conf"
+    dest: "{{ app_directory }}/nginx/default.conf"
+    owner: root
+    group: root
+    mode: '0644'
+  register: nginx_config
+
+- name: Generate Docker Compose configuration
+  ansible.builtin.template:
+    src: compose.yaml.j2
+    dest: "{{ app_directory }}/compose.yaml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Deploy containerized application
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_directory }}"
+    state: present
+    build: "{{ 'always' if app_files.changed else 'policy' }}"
+    recreate: auto
+    wait: true
+    wait_timeout: 120
+
+- name: Recreate Nginx if configuration changed
+  community.docker.docker_compose_v2:
+    project_src: "{{ app_directory }}"
+    services:
+      - nginx
+    dependencies: false
+    state: present
+    recreate: always
+  when: nginx_config.changed
+
+- name: Validate application health
+  ansible.builtin.uri:
+    url: http://127.0.0.1:8080/health
+    method: GET
+    status_code: 200
+    return_content: true
+  register: app_health
+  until: app_health.status == 200
+  retries: 10
+  delay: 3
+
+- name: Assert successful deployment
+  ansible.builtin.assert:
+    that:
+      - app_health.json.status == "healthy"
+    success_msg: "Application deployed successfully and is healthy"
