@@ -1,0 +1,8 @@
+subscription_id     = "REPLACE_WITH_SUBSCRIPTION_ID"
+location            = "swedencentral"
+project_name        = "infraforge"
+vm_size             = "Standard_B2ls_v2"
+admin_username      = "azureadmin"
+ssh_public_key_path = "~/.ssh/infraforge_azure.pub"
+allowed_ssh_cidr    = "REPLACE_WITH_TRUSTED_PUBLIC_IP/32"
+availability_zone   = "2"

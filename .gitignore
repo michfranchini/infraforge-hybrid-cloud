@@ -274,3 +274,13 @@ Thumbs.db
 
 # Environment-specific Ansible inventory
 /ansible/inventory/cloud.yml
+
+# Terraform local files and sensitive data
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash.log
+crash.*.log
