@@ -107,17 +107,17 @@ The management node serves as the centralized infrastructure administration poin
 <details>
 <summary><b>Local Infrastructure Validation</b></summary>
 
-### Management Node — AlmaLinux
+### AlmaLinux Management Node
 
-![Management Node](docs/screenshots/01-local-infrastructure/mgmt01-mgmt-node.png)
+![Management Node](docs/screenshots/01-local-infrastructure/mgmt01-mgmt-node.webp)
 
-### Application Node — Debian
+### Debian Application Node
 
-![Application Node](docs/screenshots/01-local-infrastructure/app01-application-node.png)
+![Application Node](docs/screenshots/01-local-infrastructure/app01-application-node.webp)
 
-### Network Connectivity
+### Internal Network Connectivity
 
-![Network Connectivity](docs/screenshots/01-local-infrastructure/connectivity.png)
+![Network Connectivity](docs/screenshots/01-local-infrastructure/connectivity.webp)
 
 </details>
 
@@ -165,12 +165,28 @@ Nginx acts as a reverse proxy, forwarding incoming HTTP requests to the applicat
 
 ![Docker Environment](docs/screenshots/01-local-infrastructure/docker.png)
 
-### Nginx Container
+### Nginx Container Validation
 
-![Nginx Validation](docs/screenshots/01-local-infrastructure/nginx-container-validation.png)
+![Nginx Container](docs/screenshots/01-local-infrastructure/nginx-container-validation.webp)
 
 </details>
 
+<details>
+<summary><b>Application Deployment Validation</b></summary>
+
+### Docker Compose Deployment
+
+![Compose Deployment](docs/screenshots/01-local-infrastructure/compose-deployment.webp)
+
+### REST API and Health Endpoint
+
+![Application Validation](docs/screenshots/01-local-infrastructure/application-validation.webp)
+
+### Container Health and Resource Utilization
+
+![Container Health](docs/screenshots/01-local-infrastructure/container-health.webp)
+
+</details>
 <details>
 <summary><b>Application Deployment Validation</b></summary>
 
