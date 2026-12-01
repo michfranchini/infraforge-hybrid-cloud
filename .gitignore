@@ -221,3 +221,53 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# ==========================================
+# InfraForge - Infrastructure & DevOps
+# ==========================================
+
+# Environment variables
+.env.*
+!.env.example
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.example.tfvars
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Ansible
+*.retry
+vault-password*
+.vault_pass
+
+# Azure CLI
+.azure/
+
+# Credentials and private keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+cloud_lab
+credentials.json
+
+# Editors
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
