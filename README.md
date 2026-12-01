@@ -211,7 +211,7 @@ Nginx acts as a reverse proxy, forwarding incoming HTTP requests to the applicat
 
 ### Nginx Container Validation
 
-![Nginx Container](docs/screenshots/01-local-infrastructure/nginx-container-validation.webp.png)
+![Nginx Container](docs/screenshots/01-local-infrastructure/nginx-container-validation.png)
 
 </details>
 
@@ -316,6 +316,39 @@ Ansible automates package installation, Docker configuration and application dep
 
 The `configure.yml`, `deploy.yml` and `validate.yml` playbooks separate configuration, deployment and validation. Environment-specific variables allow the same application stack to run locally and on Azure. Debian deployment and repeat execution were tested; the RHEL-compatible installation branch was prepared but not validated end to end.
 
+<details>
+<summary><b>Ansible Deployment and Validation</b></summary>
+
+### Ansible Control Node
+
+![Ansible Control Node](docs/screenshots/02-ansible/ansible-control-node.png)
+
+### SSH Connectivity
+
+![SSH Connectivity](docs/screenshots/02-ansible/ansible-connectivity.png)
+
+### Facts and Privilege Escalation
+
+![Facts and Privilege Escalation](docs/screenshots/02-ansible/ansible-facts-and-privileges.png)
+
+### Docker Role Execution
+
+![Docker Role Execution](docs/screenshots/02-ansible/ansible-docker-role.png)
+
+### Docker Role Idempotence
+
+![Docker Role Idempotence](docs/screenshots/02-ansible/ansible-docker-idempotence.png)
+
+### Application Deployment
+
+![Application Deployment](docs/screenshots/02-ansible/ansible-application-deployment.png)
+
+### Application Idempotence
+
+![Application Idempotence](docs/screenshots/02-ansible/ansible-application-idempotence.png)
+
+</details>
+
 ## Azure Infrastructure as Code
 
 Terraform provisions eight managed resources:
@@ -330,6 +363,47 @@ Terraform provisions eight managed resources:
 - Linux virtual machine
 
 The validated deployment used Debian 12 in Sweden Central, availability zone 2, on a `Standard_B2ls_v2` VM. Region, VM size and authorized SSH source CIDR are configurable. SSH uses public-key authentication. Once provisioned, the VM was configured using the same Ansible roles used for the local application node.
+
+<details>
+<summary><b>Azure Provisioning and Deployment</b></summary>
+
+### Terraform and Azure Toolchain
+
+![Terraform and Azure Toolchain](docs/screenshots/03-terraform-azure/terraform-azure-toolchain.png)
+
+### Terraform Initialization
+
+![Terraform Initialization](docs/screenshots/03-terraform-azure/terraform-initialization.png)
+
+### Terraform Plan
+
+![Terraform Plan](docs/screenshots/03-terraform-azure/terraform-plan.png)
+
+### Infrastructure Provisioning
+
+![Infrastructure Provisioning](docs/screenshots/03-terraform-azure/terraform-provisioned-infrastructure.png)
+
+### Azure Virtual Machine
+
+![Azure Virtual Machine](docs/screenshots/03-terraform-azure/azure-virtual-machine.png)
+
+### Azure SSH Connectivity
+
+![Azure SSH Connectivity](docs/screenshots/03-terraform-azure/azure-ssh-connectivity.png)
+
+### Ansible Cloud Deployment
+
+![Ansible Cloud Deployment](docs/screenshots/03-terraform-azure/ansible-cloud-deployment.png)
+
+### Cloud Application Validation
+
+![Cloud Application Validation](docs/screenshots/03-terraform-azure/ansible-cloud-validation.png)
+
+### Hybrid Environment Validation
+
+![Hybrid Environment Validation](docs/screenshots/03-terraform-azure/hybrid-validation.png)
+
+</details>
 
 ## CI & Secure Container Delivery
 
@@ -348,6 +422,23 @@ flowchart LR
 The workflow builds the application image, starts a test container and checks its HTTP response. Trivy reports HIGH and CRITICAL vulnerabilities and enforces a separate gate for CRITICAL vulnerabilities with available fixes. Passing images are published to GHCR with commit SHA and `latest` tags.
 
 The workflow implements continuous integration and container image delivery, not automated deployment to the target hosts.
+
+<details>
+<summary><b>CI Pipeline and Container Registry</b></summary>
+
+### Successful GitHub Actions Pipeline
+
+![Successful GitHub Actions Pipeline](docs/screenshots/04-cicd/github-actions-success.png)
+
+### GitHub Container Registry
+
+![GitHub Container Registry](docs/screenshots/04-cicd/ghcr.png)
+
+### Published Container Package
+
+![Published Container Package](docs/screenshots/04-cicd/package.png)
+
+</details>
 
 ## Monitoring & Observability
 
@@ -368,6 +459,27 @@ Example CPU utilization query:
 ```promql
 100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m])))
 ```
+
+<details>
+<summary><b>Monitoring and Observability Validation</b></summary>
+
+### Monitoring Stack Deployment
+
+![Monitoring Stack Deployment](docs/screenshots/05-monitoring/monitoring-stack-deployment.png)
+
+### Prometheus Targets
+
+![Prometheus Targets](docs/screenshots/05-monitoring/prometheus-targets.png)
+
+### PromQL Metrics Query
+
+![PromQL Metrics Query](docs/screenshots/05-monitoring/prometheus-query.png)
+
+### Grafana Dashboard
+
+![Grafana Dashboard](docs/screenshots/05-monitoring/grafana-dashboard.png)
+
+</details>
 
 ## Repository Structure
 
