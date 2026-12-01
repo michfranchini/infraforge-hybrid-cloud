@@ -1,0 +1,79 @@
+
+name: Container Build and Security Scan
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'app/**'
+      - '.github/workflows/container-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-scan-publish:
+    runs-on: ubuntu-latest
+
+    env:
+      IMAGE_NAME: ghcr.io/${{ github.repository }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build container image
+        run: |
+          docker build \
+            -t "$IMAGE_NAME:${GITHUB_SHA}" \
+            -t "$IMAGE_NAME:latest" \
+            ./app
+
+      - name: Test application health
+        run: |
+          docker run -d --name infraforge-test \
+            -p 127.0.0.1:5000:5000 \
+            "$IMAGE_NAME:${GITHUB_SHA}"
+
+          curl --retry 10 \
+            --retry-connrefused \
+            --retry-delay 2 \
+            --fail \
+            http://127.0.0.1:5000/health
+
+          docker rm -f infraforge-test
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: '${{ env.IMAGE_NAME }}:${{ github.sha }}'
+          format: 'table'
+          scanners: 'vuln'
+          severity: 'HIGH,CRITICAL'
+          exit-code: '0'
+
+      - name: Enforce security gate
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: '${{ env.IMAGE_NAME }}:${{ github.sha }}'
+          format: 'table'
+          scanners: 'vuln'
+          severity: 'CRITICAL'
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+
+      - name: Authenticate to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | \
+            docker login ghcr.io \
+            -u "${{ github.actor }}" \
+            --password-stdin
+
+      - name: Publish container image
+        run: |
+          docker push "$IMAGE_NAME:${GITHUB_SHA}"
+          docker push "$IMAGE_NAME:latest"
