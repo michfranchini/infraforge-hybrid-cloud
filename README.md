@@ -24,28 +24,28 @@ Built around open-source technologies and Microsoft Azure, InfraForge focuses on
 
 ## Technology Stack
 
-| Technology | Category | Purpose | Status |
-|---|---|---|---|
-| AlmaLinux 9 | Operating System | Infrastructure management node | Implemented |
-| Debian 13 / 12 | Operating System | Local and Azure application hosting nodes | Implemented |
-| VirtualBox | Virtualization | Local infrastructure environment | Implemented |
-| OpenSSH | Remote Administration | Secure remote server management | Implemented |
-| Git | Version Control | Source code and configuration management | Implemented |
-| Python | Programming | Application development and automation | Implemented |
-| Flask | Application Framework | Lightweight REST API | Implemented |
-| Gunicorn | Application Server | WSGI application serving | Implemented |
+| Technology | Category | Purpose | 
+|---|---|---|
+| AlmaLinux 9 | Operating System | Infrastructure management node | 
+| Debian 13 / 12 | Operating System | Local and Azure application hosting nodes | 
+| VirtualBox | Virtualization | Local infrastructure environment | 
+| OpenSSH | Remote Administration | Secure remote server management | 
+| Git | Version Control | Source code and configuration management | 
+| Python | Programming | Application development and automation | 
+| Flask | Application Framework | Lightweight REST API | 
+| Gunicorn | Application Server | WSGI application serving | 
 | Nginx | Reverse Proxy | HTTP request forwarding | Implemented |
-| Docker Engine | Containerization | Container runtime and image management | Implemented |
-| Docker Compose | Container Management | Multi-container application deployment | Implemented |
-| Ansible | Configuration Management | Automated server configuration and deployment | Implemented |
-| Terraform | Infrastructure as Code | Automated cloud resource provisioning | Implemented |
-| Microsoft Azure | Cloud Computing | Cloud infrastructure hosting | Implemented |
-| GitHub Actions | Continuous Integration | Automated builds, testing, scanning and image publishing | Implemented |
-| GitHub Container Registry | Container Registry | Container image storage and distribution | Implemented |
-| Trivy | Container Security | Container image vulnerability scanning | Implemented |
-| Node Exporter | Monitoring | Linux host metrics | Implemented |
-| Prometheus | Monitoring | Infrastructure metrics collection | Implemented |
-| Grafana | Observability | Metrics visualization and dashboards | Implemented |
+| Docker Engine | Containerization | Container runtime and image management | 
+| Docker Compose | Container Management | Multi-container application deployment | 
+| Ansible | Configuration Management | Automated server configuration and deployment | 
+| Terraform | Infrastructure as Code | Automated cloud resource provisioning | 
+| Microsoft Azure | Cloud Computing | Cloud infrastructure hosting | 
+| GitHub Actions | Continuous Integration | Automated builds, testing, scanning and image publishing | 
+| GitHub Container Registry | Container Registry | Container image storage and distribution | 
+| Trivy | Container Security | Container image vulnerability scanning | 
+| Node Exporter | Monitoring | Linux host metrics | 
+| Prometheus | Monitoring | Infrastructure metrics collection | 
+| Grafana | Observability | Metrics visualization and dashboards | 
 
 
 ## Infrastructure Architecture
