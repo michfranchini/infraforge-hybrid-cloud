@@ -6,9 +6,11 @@
 
 InfraForge is a hands-on infrastructure engineering project designed to simulate the evolution of a traditional on-premises Linux environment into an automated hybrid cloud infrastructure.
 
-The project explores the complete infrastructure and application delivery lifecycle, from Linux server provisioning and containerization to configuration management, cloud provisioning, continuous integration, automated deployment and infrastructure observability.
+The project explores the complete infrastructure and application delivery lifecycle, from Linux server provisioning and containerization to configuration management, cloud provisioning, continuous integration, secure container image delivery, Ansible-based deployment and infrastructure observability.
 
 Built around open-source technologies and Microsoft Azure, InfraForge focuses on practical, reproducible infrastructure automation and the integration of modern DevOps practices into traditional Linux system administration.
+
+**Project status:** All five implementation phases were completed and validated. All eight Terraform-managed Azure resources were subsequently destroyed.
 
 ## Project Objectives
 
@@ -16,7 +18,7 @@ Built around open-source technologies and Microsoft Azure, InfraForge focuses on
 - Deploy containerized applications using Docker and Docker Compose.
 - Automate server configuration and application deployment with Ansible.
 - Provision Azure infrastructure through Terraform.
-- Implement CI/CD pipelines with GitHub Actions.
+- Implement continuous integration and secure container image delivery with GitHub Actions and Trivy.
 - Establish infrastructure monitoring and observability.
 - Ensure reproducibility through version-controlled configuration and Infrastructure as Code.
 
@@ -25,7 +27,7 @@ Built around open-source technologies and Microsoft Azure, InfraForge focuses on
 | Technology | Category | Purpose | Status |
 |---|---|---|---|
 | AlmaLinux 9 | Operating System | Infrastructure management node | Implemented |
-| Debian 13 | Operating System | Application hosting node | Implemented |
+| Debian 13 / 12 | Operating System | Local and Azure application hosting nodes | Implemented |
 | VirtualBox | Virtualization | Local infrastructure environment | Implemented |
 | OpenSSH | Remote Administration | Secure remote server management | Implemented |
 | Git | Version Control | Source code and configuration management | Implemented |
@@ -35,20 +37,50 @@ Built around open-source technologies and Microsoft Azure, InfraForge focuses on
 | Nginx | Reverse Proxy | HTTP request forwarding | Implemented |
 | Docker Engine | Containerization | Container runtime and image management | Implemented |
 | Docker Compose | Container Management | Multi-container application deployment | Implemented |
-| Ansible | Configuration Management | Automated server configuration and deployment | Planned |
-| Terraform | Infrastructure as Code | Automated cloud resource provisioning | Planned |
-| Microsoft Azure | Cloud Computing | Cloud infrastructure hosting | Planned |
-| GitHub Actions | CI/CD | Automated testing, building and deployment | Planned |
-| GitHub Container Registry | Container Registry | Container image storage and distribution | Planned |
-| Prometheus | Monitoring | Infrastructure and application metrics collection | Planned |
-| Grafana | Observability | Metrics visualization and dashboards | Planned |
+| Ansible | Configuration Management | Automated server configuration and deployment | Implemented |
+| Terraform | Infrastructure as Code | Automated cloud resource provisioning | Implemented |
+| Microsoft Azure | Cloud Computing | Cloud infrastructure hosting | Implemented |
+| GitHub Actions | Continuous Integration | Automated builds, testing, scanning and image publishing | Implemented |
+| GitHub Container Registry | Container Registry | Container image storage and distribution | Implemented |
+| Trivy | Container Security | Container image vulnerability scanning | Implemented |
+| Node Exporter | Monitoring | Linux host metrics | Implemented |
+| Prometheus | Monitoring | Infrastructure metrics collection | Implemented |
+| Grafana | Observability | Metrics visualization and dashboards | Implemented |
 
 
 ## Infrastructure Architecture
 
 InfraForge follows a layered infrastructure design that separates management, application hosting, networking and cloud provisioning responsibilities.
 
-The initial infrastructure consists of two Linux virtual machines hosted on VirtualBox, representing an on-premises environment. This environment will subsequently be extended to Microsoft Azure through Infrastructure as Code and automated configuration management.
+The initial infrastructure consists of two Linux virtual machines hosted on VirtualBox, representing an on-premises environment. This environment was extended to Microsoft Azure through Infrastructure as Code and automated configuration management. The same application was deployed to Debian hosts in both environments.
+
+```mermaid
+flowchart TB
+    GH[GitHub repository] --> CI[GitHub Actions]
+    CI --> BUILD[Build and smoke test]
+    BUILD --> SCAN[Trivy security gate]
+    SCAN --> REG[GitHub Container Registry]
+    subgraph Local[Local VirtualBox environment]
+        MGMT[mgmt01 - AlmaLinux 9]
+        APP[app01 - Debian 13]
+        MGMT -->|Ansible over SSH| APP
+        APP --> LOCAL[Nginx / Flask / Gunicorn]
+    end
+    subgraph Azure[Azure - Sweden Central]
+        NET[VNet / Subnet / NSG]
+        VM[cloud01 - Debian 12]
+        NET --- VM
+        VM --> CLOUD[Nginx / Flask / Gunicorn]
+        VM --> EXP[Node Exporter]
+        EXP --> PROM[Prometheus]
+        PROM --> GRAF[Grafana]
+    end
+    MGMT -->|Terraform / Azure API| NET
+    MGMT -->|Ansible over SSH| VM
+    MGMT -. SSH port forwarding .-> GRAF
+```
+
+The local and cloud environments share a deployment workflow, not a private site-to-site network. The CI pipeline publishes images independently; the tested Ansible deployments build the application from source rather than pulling from GHCR.
 
 ### Infrastructure Layers
 
@@ -60,8 +92,8 @@ The initial infrastructure consists of two Linux virtual machines hosted on Virt
 | Application | Containerized workload execution | Docker, Flask, Gunicorn |
 | Proxy | HTTP request forwarding | Nginx |
 | Cloud | Cloud infrastructure provisioning | Azure, Terraform |
-| Delivery | Automated application lifecycle | GitHub Actions, GHCR |
-| Observability | Infrastructure monitoring | Prometheus, Grafana |
+| Delivery | Automated container image delivery | GitHub Actions, Trivy, GHCR |
+| Observability | Cloud host monitoring | Prometheus, Node Exporter, Grafana |
 
 The separation between infrastructure provisioning, system configuration and application deployment is a fundamental design principle of this project.
 
@@ -98,6 +130,19 @@ The host-only interfaces do not provide the default route. Outbound Internet tra
 - Support for agentless configuration management.
 - Controlled exposure of application services.
 
+### Azure Network
+
+| Component | Configuration |
+|---|---|
+| Region | Sweden Central |
+| Virtual network | `10.10.0.0/16` |
+| Application subnet | `10.10.1.0/24` |
+| Cloud node | `cloud01` — Debian 12 |
+| Access | Static public IP, SSH restricted to the authorized source CIDR |
+| Network security | NSG associated with the VM network interface |
+
+The local and Azure environments are managed by the same Ansible control node. No site-to-site VPN was implemented.
+
 ## Local Infrastructure
 
 ### Management Node — mgmt01
@@ -127,10 +172,9 @@ The management node serves as the centralized infrastructure administration poin
 | Hostname | mgmt01 |
 | Internal IP Address | 192.168.56.10 |
 | Network Interfaces | NAT and Host-only |
-| Installed Tools | OpenSSH, Git, Python |
-| Planned Tools | Ansible, Terraform, Azure CLI |
+| Installed Tools | OpenSSH, Git, Python, Ansible, Terraform, Azure CLI |
 
-The management node will be responsible for infrastructure provisioning, automated configuration management and remote application deployment.
+The management node is responsible for infrastructure provisioning, automated configuration management and remote application deployment.
 
 ### Application Node — app01
 
@@ -150,7 +194,7 @@ The application node hosts the containerized application stack.
 
 The local environment has been validated through IP connectivity tests, Linux service inspection, remote administration tests and container runtime validation.
 
-Inter-node ICMP connectivity has been successfully verified. SSH connectivity has been established during testing, although persistent firewall configuration remains an outstanding task.
+Inter-node ICMP connectivity has been successfully verified. SSH connectivity has been established during testing, although local firewall restrictions required troubleshooting and remained an environment-specific concern.
 
 ## Containerized Application
 
@@ -187,22 +231,7 @@ Nginx acts as a reverse proxy, forwarding incoming HTTP requests to the applicat
 ![Container Health](docs/screenshots/01-local-infrastructure/container-health.png)
 
 </details>
-<details>
-<summary><b>Application Deployment Validation</b></summary>
 
-### Docker Compose Deployment
-
-![Compose Deployment](docs/screenshots/01-local-infrastructure/compose-deployment.png)
-
-### Application Endpoints
-
-![Application Validation](docs/screenshots/01-local-infrastructure/application-validation.png)
-
-### Container Health Check
-
-![Container Health](docs/screenshots/01-local-infrastructure/container-health.png)
-
-</details>
 
 ### Application Components
 
@@ -273,4 +302,266 @@ curl http://127.0.0.1:8080/
 curl http://127.0.0.1:8080/health
 ```
 
-Both endpoints have been successfully validated in the local environment. The application is currently bound to localhost to avoid unnecessary network exposure during development.
+Both endpoints have been successfully validated in the local environment. The application was bound to localhost to avoid unnecessary network exposure during development.
+
+## Ansible Configuration Management
+
+Ansible automates package installation, Docker configuration and application deployment through three modular roles:
+
+| Role | Responsibility |
+|---|---|
+| `common` | Base packages and system preparation |
+| `docker` | Docker Engine and Compose installation |
+| `application` | Application files, Nginx configuration, Compose templating and health validation |
+
+The `configure.yml`, `deploy.yml` and `validate.yml` playbooks separate configuration, deployment and validation. Environment-specific variables allow the same application stack to run locally and on Azure. Debian deployment and repeat execution were tested; the RHEL-compatible installation branch was prepared but not validated end to end.
+
+## Azure Infrastructure as Code
+
+Terraform provisions eight managed resources:
+
+- Resource group
+- Virtual network
+- Application subnet
+- Network security group
+- Static public IP
+- Network interface
+- NIC-to-NSG association
+- Linux virtual machine
+
+The validated deployment used Debian 12 in Sweden Central, availability zone 2, on a `Standard_B2ls_v2` VM. Region, VM size and authorized SSH source CIDR are configurable. SSH uses public-key authentication. Once provisioned, the VM was configured using the same Ansible roles used for the local application node.
+
+## CI & Secure Container Delivery
+
+The GitHub Actions workflow implements the following sequence:
+
+```mermaid
+flowchart LR
+    A[Push / manual trigger] --> B[Docker build]
+    B --> C[Application smoke test]
+    C --> D[Trivy vulnerability report]
+    D --> E{Security gate}
+    E -->|Pass| F[Publish to GHCR]
+    E -->|Fail| G[Stop pipeline]
+```
+
+The workflow builds the application image, starts a test container and checks its HTTP response. Trivy reports HIGH and CRITICAL vulnerabilities and enforces a separate gate for CRITICAL vulnerabilities with available fixes. Passing images are published to GHCR with commit SHA and `latest` tags.
+
+The workflow implements continuous integration and container image delivery, not automated deployment to the target hosts.
+
+## Monitoring & Observability
+
+A separate Docker Compose stack was deployed on the Azure VM:
+
+| Component | Purpose |
+|---|---|
+| Node Exporter | Exposes Linux host metrics |
+| Prometheus | Scrapes and stores time-series metrics every 15 seconds |
+| Grafana | Queries Prometheus and visualizes host metrics |
+
+Prometheus and Grafana bind to the cloud host's loopback interface. Grafana's Prometheus data source is provisioned through YAML. The Node Exporter Full dashboard (ID 1860) was used for visualization.
+
+Both Prometheus scrape targets were verified as UP. PromQL queries returned live host metrics, and Grafana connectivity was validated through SSH port forwarding.
+
+Example CPU utilization query:
+
+```promql
+100 * (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[1m])))
+```
+
+## Repository Structure
+
+The intended repository layout is:
+
+```text
+.
+├── .github/workflows/container-ci.yml
+├── app/
+│   ├── app.py
+│   ├── Dockerfile
+│   └── requirements.txt
+├── nginx/default.conf
+├── compose.yaml
+├── ansible/
+│   ├── inventory/
+│   ├── playbooks/
+│   └── roles/
+├── terraform/
+│   ├── providers.tf
+│   ├── variables.tf
+│   ├── main.tf
+│   ├── network.tf
+│   ├── compute.tf
+│   ├── outputs.tf
+│   └── .terraform.lock.hcl
+├── monitoring/
+│   ├── compose.yaml
+│   ├── prometheus.yml
+│   └── grafana/provisioning/datasources/prometheus.yml
+├── docs/
+├── .gitignore
+└── README.md
+```
+
+## Deployment Guide
+
+The commands below describe the deployment workflow used in the lab; the complete guide has not been independently retested from a fresh clone. Configure inventories, SSH credentials and environment-specific variables for your own lab before running them.
+
+### Prerequisites
+
+- Linux management node with Git, Python, Ansible and Terraform
+- SSH access and appropriate administrative permissions on the target Linux hosts
+- An Azure subscription and Azure CLI for cloud deployment
+- Ansible `community.docker` collection
+- Sufficient Azure quota and an authorized source IP for SSH access
+
+### 1. Local deployment
+
+Configure the local inventory in `ansible/inventory/hosts.yml` with your target address, SSH user and key path. Set the required variables in `inventory/group_vars/all.yml`.
+
+From the repository root:
+
+```bash
+cd ansible
+ansible-galaxy collection install community.docker
+ansible-playbook -i inventory/hosts.yml playbooks/deploy.yml
+ansible-playbook -i inventory/hosts.yml playbooks/validate.yml
+```
+
+On the application host:
+
+```bash
+curl -fsS http://127.0.0.1:8080/health
+```
+
+### 2. Azure provisioning
+
+From the repository root, authenticate and select the intended subscription:
+
+```bash
+az login
+az account show --output table
+cd terraform
+export TF_VAR_subscription_id="$(az account show --query id -o tsv)"
+export TF_VAR_allowed_ssh_cidr="YOUR_PUBLIC_IP/32"
+export TF_VAR_location=swedencentral
+export TF_VAR_availability_zone=2
+export TF_VAR_vm_size=Standard_B2ls_v2
+```
+
+Replace `YOUR_PUBLIC_IP` with your authorized public IP. Ensure the public SSH key referenced by the Terraform configuration exists. Never upload the private key.
+
+```bash
+terraform init
+terraform fmt -check
+terraform validate
+terraform plan -out=infraforge.tfplan
+terraform apply infraforge.tfplan
+terraform output -raw public_ip_address
+```
+
+Review the plan, selected subscription and expected costs before applying. Region and SKU availability depend on the subscription.
+
+### 3. Cloud application deployment
+
+Create a cloud inventory using your Terraform output. Example inventory structure:
+
+```yaml
+all:
+  children:
+    application_servers:
+      hosts:
+        cloud01:
+          ansible_host: YOUR_AZURE_PUBLIC_IP
+          ansible_user: azureadmin
+          ansible_ssh_private_key_file: ~/.ssh/infraforge_azure
+          ansible_python_interpreter: /usr/bin/python3
+          app_environment: azure
+```
+
+Save the environment-specific inventory locally as `ansible/inventory/cloud.yml`. Ensure the shared application and Docker variables are available to this inventory.
+
+From `ansible/`:
+
+```bash
+ansible-playbook -i inventory/cloud.yml playbooks/deploy.yml
+ansible-playbook -i inventory/cloud.yml playbooks/validate.yml
+```
+
+### 4. Cloud monitoring
+
+Copy the `monitoring/` directory to the Azure host, then run on that host:
+
+```bash
+cd ~/monitoring
+sudo docker compose up -d
+sudo docker compose ps
+curl -fsS 'http://127.0.0.1:9090/api/v1/query?query=up'
+curl -fsS http://127.0.0.1:3000/api/health
+```
+
+From a workstation with authorized SSH access, forward the monitoring interfaces without publishing additional cloud ports:
+
+```bash
+ssh -N -o ExitOnForwardFailure=yes \
+  -L 127.0.0.1:3000:127.0.0.1:3000 \
+  -L 127.0.0.1:9090:127.0.0.1:9090 \
+  -i ~/.ssh/infraforge_azure azureadmin@YOUR_AZURE_PUBLIC_IP
+```
+
+Open Grafana at `http://127.0.0.1:3000` and Prometheus at `http://127.0.0.1:9090/targets`. Change Grafana's initial administrator password and import dashboard 1860 using the provisioned Prometheus data source.
+
+If only the management node is authorized to connect to Azure, establish the tunnel there and use an additional authorized SSH hop from the workstation. The original lab used the management node's host-only interface for browser access.
+
+## Security Considerations
+
+- Azure inbound SSH is restricted to the configured source CIDR, with public-key authentication rather than password authentication.
+- The application container runs as a non-root user.
+- Monitoring web interfaces are not exposed through public Azure inbound rules.
+- The CI workflow scans container images and prevents publication when its configured critical vulnerability gate fails.
+- Terraform state, saved plans, private keys, live inventories and credentials must remain outside the public repository.
+- Node Exporter uses host networking and exposes port 9100; further network-level restrictions are recommended for production use.
+
+## Troubleshooting & Lessons Learned
+
+| Issue | Resolution |
+|---|---|
+| Intermittent local SSH connectivity | Network, listening socket and firewall diagnostics |
+| Azure regional and SKU restrictions | Parameterized region and VM size; validated subscription availability |
+| Docker packages unavailable on a fresh Debian host | Forced APT metadata refresh after configuring the Docker repository |
+| Container smoke test failed during startup | Added bounded retries and failure diagnostics |
+| Grafana unreachable from the workstation on port 3000 | Verified service health and SSH forwarding, then mapped the working local port 9090 to remote port 3000 |
+
+These issues demonstrated the importance of separating network reachability, authentication, service health and application readiness during troubleshooting.
+
+## Resource Cleanup
+
+After validation, review and destroy the Azure resources from the Terraform directory:
+
+```bash
+terraform plan -destroy -out=destroy.tfplan
+terraform apply destroy.tfplan
+terraform state list
+az group exists --name rg-infraforge
+```
+
+The final lab execution reported:
+
+```text
+Apply complete! Resources: 0 added, 0 changed, 8 destroyed.
+```
+
+The Terraform state contained no remaining resources, and the Azure resource group check returned `false`. Monitoring configuration files were preserved before deprovisioning.
+
+## Known Limitations & Future Improvements
+
+- Monitoring currently covers the Azure host, not both environments.
+- The monitoring stack is deployed separately rather than through Ansible.
+- The CI workflow publishes images to GHCR; target deployment still builds from source.
+- No site-to-site VPN, high availability or production TLS configuration was implemented.
+- RHEL-compatible Docker installation remains untested end to end.
+- Some container images and workflow dependencies require stricter version pinning for reproducibility.
+- Future improvements include deployment from immutable GHCR images, automated monitoring provisioning, and infrastructure security scanning.
+
+InfraForge is an educational infrastructure lab, not a production-ready platform.
+
